@@ -51,7 +51,7 @@ aside kbd{font:11px var(--px);color:var(--ink);background:#05040a;border:1px sol
 #nm{font:28px/1 var(--px);width:5.2em;text-align:center;letter-spacing:.3em;text-transform:uppercase;background:#05040a;color:var(--acc);border:3px solid var(--acc);border-radius:8px;padding:12px 8px}
 #nm[hidden]{display:none}
 </style>
-<header><h1>Rycerz i Upiory</h1><div class="sig">autor Adam Bryks 2026 · v1.02</div></header>
+<header><h1>Rycerz i Upiory</h1><div class="sig">autor Adam Bryks 2026 · v1.03</div></header>
 <main>
  <section class="box" id="game">
   <div class="bar"><button id="fs">Pełny ekran</button></div>
@@ -468,9 +468,9 @@ function drawFoe(f){
  const x=f.x-cam;if(x<-200||x>W+200)return;
  const fl=pl.x<f.x;
  if(f.t==='zombie'){
-  if(f.st==='rise'||f.st==='sink'){const k=f.st==='rise'?Math.min(1,f.t0/.9):1-Math.min(1,f.t0/.9);spr('zombie_rise',x,f.y+sh('zombie_rise')*(1-k),{flip:f.dir<0,clip:k});
+  if(f.st==='rise'||f.st==='sink'){const k=f.st==='rise'?Math.min(1,f.t0/.9):1-Math.min(1,f.t0/.9);spr('zombie_rise',x,f.y+sh('zombie_rise')*(1-k),{flip:f.dir>0,clip:k});
    g.fillStyle='#3b2a1a';g.beginPath();g.ellipse(x,f.y-2,38,8,0,0,7);g.fill()}
-  else spr('zombie',x,f.y+Math.abs(Math.sin(time*6+f.x))*-3,{flip:f.dir<0});
+  else spr('zombie',x,f.y+Math.abs(Math.sin(time*6+f.x))*-3,{flip:f.dir>0});
  }
  if(f.t==='crow'){if(f.st==='sit')spr('crow',x,f.y+Math.sin(f.ph*3)*2,{s:.75,flip:pl.x>f.x});else spr('crow',x,f.y,{ay:.5,flip:f.vx>0,rot:Math.sin(f.ph*12)*.15})}
  if(f.t==='ghost')spr('ghost',x,f.y,{ay:.5,flip:!fl,a:.82});
