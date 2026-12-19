@@ -51,7 +51,7 @@ aside kbd{font:11px var(--px);color:var(--ink);background:#05040a;border:1px sol
 #nm{font:28px/1 var(--px);width:5.2em;text-align:center;letter-spacing:.3em;text-transform:uppercase;background:#05040a;color:var(--acc);border:3px solid var(--acc);border-radius:8px;padding:12px 8px}
 #nm[hidden]{display:none}
 </style>
-<header><h1>Rycerz i Upiory</h1><div class="sig">autor Adam Bryks 2026 · v1.00</div></header>
+<header><h1>Rycerz i Upiory</h1><div class="sig">autor Adam Bryks 2026 · v1.01</div></header>
 <main>
  <section class="box" id="game">
   <div class="bar"><button id="fs">Pełny ekran</button></div>
@@ -151,8 +151,15 @@ const W=1344,H=756;cv.width=W;cv.height=H;
 const S={};
 const RIVER=2688,CASTLE=4032,WORLD=5376;
 const SECT=[{img:'bg_moon',x:0},{img:'bg_moon',x:1344,flip:true},{img:'bg_river',x:RIVER},{img:'bg_castle',x:CASTLE}];
-const PLATS=[{x0:CASTLE+440,x1:CASTLE+565,y:487},{x0:CASTLE+668,x1:CASTLE+890,y:412},{x0:CASTLE+760,x1:CASTLE+878,y:300}];
-const LADS=[{x:CASTLE+528,top:487,bot:640},{x:CASTLE+748,top:412,bot:640},{x:CASTLE+843,top:300,bot:412}];
+const PLATS=[
+ {x0:520,x1:720,y:470,wood:1},
+ {x0:1480,x1:1690,y:480,wood:1},{x0:1610,x1:1780,y:330,wood:1},
+ {x0:RIVER+5,x1:RIVER+335,y:350},
+ {x0:CASTLE+0,x1:CASTLE+335,y:352},{x0:CASTLE+290,x1:CASTLE+565,y:487},
+ {x0:CASTLE+668,x1:CASTLE+890,y:412},{x0:CASTLE+760,x1:CASTLE+878,y:300}];
+const LADS=[{x:570,top:470,bot:646},{x:1520,top:480,bot:646},{x:1740,top:330,bot:480},
+ {x:RIVER+300,top:350,bot:644},
+ {x:CASTLE+372,top:352,bot:487},{x:CASTLE+528,top:487,bot:640},{x:CASTLE+748,top:412,bot:640},{x:CASTLE+843,top:300,bot:412}];
 const GRAV=1750,SPEED=215,JUMP=-650,TMAX=150;
 function groundAt(x){
  if(x>=RIVER&&x<RIVER+1344){const l=x-RIVER;if(l<388)return 644;if(l<950)return null;return 650}
@@ -210,11 +217,11 @@ function buildLevel(){
  foes=[];items=[];shots=[];fx=[];flying=[];fires=[];boss=null;bossDone=false;key=null;zT=2;
  raft={x:RIVER+400,y:664,w:200,dir:1};
  const sp=1+(lvl-1)*.15;
- for(const[x,y]of[[185,512],[1038,520],[2503,512],[1650,520],[RIVER+1040,540],[CASTLE+450,572]])foes.push({t:'crow',x,y,st:'sit',hp:1,sp,ph:Math.random()*6});
+ for(const[x,y]of[[660,470],[1700,330],[185,512],[1038,520],[2503,512],[1650,520],[RIVER+1040,540],[CASTLE+450,572]])foes.push({t:'crow',x,y,st:'sit',hp:1,sp,ph:Math.random()*6});
  for(const[x,y]of[[1750,430],[2150,470],[RIVER+620,470],[RIVER+800,420]])foes.push({t:'ghost',x,y0:y,y,hp:1,sp,ph:Math.random()*6,act:false});
  for(const x of[1150,2250,RIVER+1180,CASTLE+250])foes.push({t:'plant',x,y:groundAt(x),hp:2,sp,cd:1+Math.random()*2});
  for(const x of[2400,RIVER+1250])foes.push({t:'demon',x,y:360,hp:4,sp,st:'wait',cd:2,dodge:0,vx:0,vy:0,ph:0});
- chests=[[820,646],[1950,646],[RIVER+1080,650],[CASTLE+820,300]].map(([x,y])=>({x,y,hp:3,open:false,flash:0}));
+ chests=[[820,646],[1640,480],[1950,646],[RIVER+150,350],[RIVER+1080,650],[CASTLE+820,300]].map(([x,y])=>({x,y,hp:3,open:false,flash:0}));
 }
 function newPlayer(x){
  const gy=groundAt(x)??646;
@@ -432,6 +439,14 @@ function camUpdate(dt){
 }
 
 /* ---------- rysowanie ---------- */
+function drawScaffold(p){
+ const x0=p.x0-cam,w=p.x1-p.x0;if(x0>W||x0+w<0)return;
+ const gy=groundAt((p.x0+p.x1)/2)??646;
+ g.fillStyle='#4e321a';for(let x=x0+14;x<x0+w-8;x+=Math.max(60,(w-28)/2)){g.fillRect(x,p.y+12,10,gy-p.y-12)}g.fillRect(x0+w-24,p.y+12,10,gy-p.y-12);
+ g.strokeStyle='#4e321a';g.lineWidth=5;g.beginPath();g.moveTo(x0+19,p.y+16);g.lineTo(x0+w-19,Math.min(gy-10,p.y+110));g.moveTo(x0+w-19,p.y+16);g.lineTo(x0+19,Math.min(gy-10,p.y+110));g.stroke();
+ g.fillStyle='#6b4423';g.fillRect(x0,p.y,w,14);g.fillStyle='#9a6534';g.fillRect(x0,p.y,w,4);
+ g.fillStyle='#3a2410';for(let x=x0+30;x<x0+w;x+=34)g.fillRect(x,p.y+4,2,10);
+}
 function drawLadder(L){
  const x=L.x-cam;g.fillStyle='#6b4423';g.fillRect(x-31,L.top-6,8,L.bot-L.top+6);g.fillRect(x+23,L.top-6,8,L.bot-L.top+6);
  g.fillStyle='#8a5a2e';for(let y=L.top+8;y<L.bot;y+=24)g.fillRect(x-25,y,50,6);
@@ -469,6 +484,7 @@ function draw(){
  if(st==='start'||st==='loading'){if(S.title)g.drawImage(S.title,0,0,W,H);return}
  for(const s of SECT){const x=s.x-cam;if(x>W||x+1344<0)continue;
   if(s.flip){g.save();g.translate(x+1344,0);g.scale(-1,1);g.drawImage(S[s.img],0,0,1344,756);g.restore()}else g.drawImage(S[s.img],x,0,1344,756)}
+ for(const p of PLATS)if(p.wood)drawScaffold(p);
  // drabiny
  for(const L of LADS)if(L.x-cam>-60&&L.x-cam<W+60)drawLadder(L);
  // tratwa
