@@ -51,7 +51,7 @@ aside kbd{font:11px var(--px);color:var(--ink);background:#05040a;border:1px sol
 #nm{font:28px/1 var(--px);width:5.2em;text-align:center;letter-spacing:.3em;text-transform:uppercase;background:#05040a;color:var(--acc);border:3px solid var(--acc);border-radius:8px;padding:12px 8px}
 #nm[hidden]{display:none}
 </style>
-<header><h1>Rycerz i Upiory</h1><div class="sig">autor Adam Bryks 2026 · v1.10</div></header>
+<header><h1>Rycerz i Upiory</h1><div class="sig">autor Adam Bryks 2026 · v1.11</div></header>
 <main>
  <section class="box" id="game">
   <div class="bar"><button id="fs">Pełny ekran</button></div>
@@ -85,7 +85,7 @@ aside kbd{font:11px var(--px);color:var(--ink);background:#05040a;border:1px sol
    <li>Rozbij skrzynię (3 rzuty): w środku zbroja, nowa broń albo złoto</li>
    <li>Włócznia – mocna, sztylety – szybkie, pochodnia – leci łukiem i pali ziemię</li>
    <li>Staw przepłyń na tratwie, wpadnięcie do wody to śmierć</li>
-   <li>Etap 1: cmentarz i ogr. Etap 2: wioska, lodowa jaskinia i smok</li>
+   <li>Etap 1: cmentarz i ogr. Etap 2: wioska i dwa ogry. Etap 3: lodowa jaskinia i smok</li>
    <li>Pokonaj bossa i weź klucz, żeby skończyć etap</li>
    <li>Rycerz-upiór zasłania się tarczą – trafisz go tylko od tyłu</li>
    <li>W jaskini uważaj na spadające sople</li>
@@ -192,15 +192,18 @@ const ST1={SECT:[{img:'bg_moon',x:0},{img:'bg_moon',x:1344,flip:true},{img:'bg_r
  {x0:CASTLE+668,x1:CASTLE+890,y:412},{x0:CASTLE+760,x1:CASTLE+878,y:300}],LADS:[{x:570,top:470,bot:646},{x:1520,top:480,bot:646},{x:1740,top:330,bot:480},
  {x:RIVER+300,top:350,bot:644},
  {x:CASTLE+372,top:352,bot:487},{x:CASTLE+528,top:487,bot:640},{x:CASTLE+748,top:412,bot:640},{x:CASTLE+843,top:300,bot:412}]};
-const ST2={SECT:[{img:'bg_village',x:0},{img:'bg_village',x:1344,flip:true},{img:'bg_cave',x:RIVER},{img:'bg_hall',x:CASTLE}],
- PLATS:[{x0:560,x1:780,y:480,wood:1},{x0:1880,x1:2090,y:480,wood:1},{x0:1990,x1:2170,y:330,wood:1},
-  {x0:RIVER+285,x1:RIVER+540,y:548},{x0:RIVER+765,x1:RIVER+1160,y:490}],
- LADS:[{x:600,top:480,bot:650},{x:1920,top:480,bot:650},{x:2130,top:330,bot:480},{x:RIVER+800,top:490,bot:650}]};
-function setStage(n){stage=n;const d=n===1?ST1:ST2;SECT=d.SECT;PLATS=d.PLATS;LADS=d.LADS}
+const CV=[{x0:285,x1:540,y:548},{x0:765,x1:1160,y:490}],CL=[{x:800,top:490,bot:650}];
+function caveSec(o,fl){return{P:CV.map(p=>fl?{x0:o+1344-p.x1,x1:o+1344-p.x0,y:p.y}:{x0:o+p.x0,x1:o+p.x1,y:p.y}),L:CL.map(l=>({x:fl?o+1344-l.x:o+l.x,top:l.top,bot:l.bot}))}}
+const ST2={SECT:[{img:'bg_village',x:0},{img:'bg_village',x:1344,flip:true},{img:'bg_village',x:RIVER},{img:'bg_hall',x:CASTLE}],
+ PLATS:[{x0:560,x1:780,y:480,wood:1},{x0:1880,x1:2090,y:480,wood:1},{x0:1990,x1:2170,y:330,wood:1},{x0:RIVER+400,x1:RIVER+640,y:470,wood:1},{x0:RIVER+900,x1:RIVER+1100,y:470,wood:1}],
+ LADS:[{x:600,top:480,bot:650},{x:1920,top:480,bot:650},{x:2130,top:330,bot:480},{x:RIVER+440,top:470,bot:650},{x:RIVER+1060,top:470,bot:650}]};
+const ST3=(()=>{const c=[caveSec(0,0),caveSec(1344,1),caveSec(RIVER,0),caveSec(CASTLE,1)];
+ return{SECT:[{img:'bg_cave',x:0},{img:'bg_cave',x:1344,flip:true},{img:'bg_cave',x:RIVER},{img:'bg_cave',x:CASTLE,flip:true}],PLATS:c.flatMap(k=>k.P),LADS:c.flatMap(k=>k.L)}})();
+function setStage(n){stage=n;const d=n===1?ST1:n===2?ST2:ST3;SECT=d.SECT;PLATS=d.PLATS;LADS=d.LADS}
 setStage(1);
 const GRAV=1750,SPEED=215,JUMP=-650,TMAX=150;
 function groundAt(x){
- if(stage===2)return 650;
+ if(stage>1)return 650;
  if(x>=RIVER&&x<RIVER+1344){const l=x-RIVER;if(l<388)return 644;if(l<950)return null;return 650}
  if(x>=CASTLE)return 640;
  return 646;
@@ -254,18 +257,29 @@ function showBanner(t,d=2){banner=t;bannerT=d}
 /* ---------- etap 2: wioska, lodowa jaskinia, sala ze smokiem ---------- */
 function buildStage2(sp){
  raft={x:-9999,y:-999,w:0,dir:0,sp:0};
- for(const x of[1150,2350])foes.push({t:'ogre2',x,y:650,hp:5,sp,st:'wait',t0:0,cd:1.5,face:-1});
- for(const x of[900,1600,2500,RIVER+420,RIVER+1000])foes.push({t:'goblin',x,y:x>RIVER?(x<RIVER+600?548:490):650,hp:1,sp,st:'wait',t0:0,vx:0,vy:0,face:-1});
- for(const[x,y]of[[1300,300],[2200,260],[RIVER+250,260],[RIVER+600,330],[RIVER+950,280],[RIVER+1250,320]])foes.push({t:'bat',x,y0:y,y,hp:1,sp,st:'wait',ph:Math.random()*6,vx:0});
- for(const x of[1700,RIVER+700,CASTLE-150])foes.push({t:'phantom',x,x0:x,y0:430,y:430,hp:3,sp,vx:-110*sp,ph:Math.random()*6,act:false});
- for(const x of[RIVER+140,RIVER+410,RIVER+830,RIVER+1090,RIVER+1205])foes.push({t:'ice',x,y:110+Math.random()*60,st:'hang',vy:0,hp:99});
- chests=[[420,650],[680,480],[2050,330],[RIVER+420,548],[RIVER+1060,490],[CASTLE+200,650]].map(([x,y])=>({x,y,hp:3,open:false,flash:0}));
+ for(const x of[1150,2350,RIVER+800])foes.push({t:'ogre2',x,y:650,hp:5,sp,st:'wait',t0:0,cd:1.5,face:-1});
+ for(const x of[900,1600,2550,RIVER+520,RIVER+1000])foes.push({t:'goblin',x,y:x>RIVER+300?470:650,hp:1,sp,st:'wait',t0:0,vx:0,vy:0,face:-1});
+ for(const[x,y]of[[1300,300],[2200,260],[RIVER+300,280],[RIVER+1200,300]])foes.push({t:'bat',x,y0:y,y,hp:1,sp,st:'wait',ph:Math.random()*6,vx:0});
+ for(const x of[1700,RIVER+300,RIVER+1150])foes.push({t:'phantom',x,x0:x,y0:430,y:430,hp:3,sp,vx:-110*sp,ph:Math.random()*6,act:false});
+ chests=[[420,650],[680,480],[2050,330],[RIVER+520,470],[RIVER+1000,470],[CASTLE+200,650]].map(([x,y])=>({x,y,hp:3,open:false,flash:0}));
+}
+/* ---------- etap 3: lodowa jaskinia i smok ---------- */
+function buildStage3(sp){
+ raft={x:-9999,y:-999,w:0,dir:0,sp:0};
+ for(const o of[0,RIVER])for(const x of[140,410,830,1090,1205])foes.push({t:'ice',x:o+x,y:110+Math.random()*60,st:'hang',vy:0,hp:99});
+ for(const x of[140,410,830,1090,1205])foes.push({t:'ice',x:1344+1344-x,y:110+Math.random()*60,st:'hang',vy:0,hp:99});
+ for(const x of[1000,1500,RIVER+420,RIVER+1000])foes.push({t:'goblin',x,y:650,hp:1,sp,st:'wait',t0:0,vx:0,vy:0,face:-1});
+ for(const[x,y]of[[500,300],[900,250],[1600,300],[2100,260],[2400,330],[RIVER+250,260],[RIVER+600,330],[RIVER+950,280],[RIVER+1250,320]])foes.push({t:'bat',x,y0:y,y,hp:1,sp,st:'wait',ph:Math.random()*6,vx:0});
+ for(const x of[1200,RIVER+700])foes.push({t:'phantom',x,x0:x,y0:430,y:430,hp:3,sp,vx:-110*sp,ph:Math.random()*6,act:false});
+ foes.push({t:'ogre2',x:2000,y:650,hp:5,sp,st:'wait',t0:0,cd:1.5,face:-1});
+ chests=[[420,548],[1060,490],[1344+600,490],[RIVER+420,548],[RIVER+1060,490]].map(([x,y])=>({x,y,hp:3,open:false,flash:0}));
 }
 /* ---------- budowa etapu ---------- */
 function buildLevel(){
  foes=[];items=[];shots=[];fx=[];flying=[];fires=[];boss=null;bossDone=false;key=null;zT=2;
  const sp=1+(lvl-1)*.15;
  if(stage===2){buildStage2(sp);return}
+ if(stage===3){buildStage3(sp);return}
  raft={x:RIVER+400,y:664,w:200,dir:1};
  for(const[x,y]of[[660,470],[1700,330],[185,512],[1038,520],[2503,512],[1650,520],[RIVER+1040,540],[CASTLE+450,572]])foes.push({t:'crow',x,y,st:'sit',hp:1,sp,ph:Math.random()*6});
  for(const[x,y]of[[1750,430],[2150,470],[RIVER+620,470],[RIVER+800,420]])foes.push({t:'ghost',x,y0:y,y,hp:1,sp,ph:Math.random()*6,act:false});
@@ -377,7 +391,7 @@ function updateFoes(dt){
  const px=pl.x,py=pl.y-50,vis=f=>f.x>cam-100&&f.x<cam+W+100;
  // zombie z ziemi
  if(!boss&&!pl.dead&&st==='play'){zT-=dt;if(zT<=0){zT=Math.max(.9,2.6-lvl*.3)+Math.random()*1.4;
-  if(stage===2){if(foes.filter(f=>f.t==='skel').length<3+lvl&&pl.x<CASTLE-200){const side=Math.random()<.5?-1:1,x=side<0?cam-40:cam+W+40;foes.push({t:'skel',x,y:650,dir:-side,hp:2,life:14,sp:(70+Math.random()*30)*(1+(lvl-1)*.15)})}}
+  if(stage>1){if(foes.filter(f=>f.t==='skel').length<3+lvl&&pl.x<CASTLE-200){const side=Math.random()<.5?-1:1,x=side<0?cam-40:cam+W+40;foes.push({t:'skel',x,y:650,dir:-side,hp:2,life:14,sp:(70+Math.random()*30)*(1+(lvl-1)*.15)})}}
   else if(foes.filter(f=>f.t==='zombie').length<4+lvl){const x=pl.x+(Math.random()<.5?-1:1)*(180+Math.random()*380),gy=groundAt(x);
    if(gy!==null&&x>cam+30&&x<cam+W-30&&x<CASTLE+700)foes.push({t:'zombie',x,y:gy,st:'rise',t0:0,dir:px<x?-1:1,hp:1,life:8+Math.random()*4,sp:(65+Math.random()*35)*(1+(lvl-1)*.15)})}}}
  for(const f of foes){
@@ -430,7 +444,7 @@ function updateFoes(dt){
   if(f.t==='phantom'){if(!f.act&&vis(f))f.act=true;
    if(f.act){f.ph+=dt;f.x+=f.vx*dt;if(f.x<f.x0-320){f.vx=Math.abs(f.vx)}if(f.x>f.x0+320){f.vx=-Math.abs(f.vx)}f.y=f.y0+Math.sin(f.ph*2.2)*45;
     if(Math.abs(f.x-px)<260&&Math.random()<dt*.5)f.y0=Math.min(560,Math.max(360,py))}}
-  if(f.t==='ogre2'){f.t0+=dt;f.face=px<f.x?-1:1;
+  if(f.t==='ogre2'){f.t0+=dt;f.face=px<f.x?-1:1;if(f.isBoss){f.flash=Math.max(0,(f.flash||0)-dt);f.x=Math.max(CASTLE+90,Math.min(CASTLE+1270,f.x))}
    if(f.st==='wait'){if(vis(f)&&Math.abs(px-f.x)<700)f.st='walk'}
    else if(f.st==='walk'){if(Math.abs(px-f.x)>200)f.x+=f.face*55*f.sp*dt;f.cd-=dt;if(f.cd<=0){f.st='throw';f.t0=0}}
    else if(f.st==='throw'){if(f.t0>.35&&!f.thrown){f.thrown=1;const d=Math.max(160,Math.abs(px-f.x));foes.push({t:'stone',x:f.x+f.face*70,y:f.y-120,vx:f.face*Math.min(520,d*1.2)*f.sp,vy:-300,hp:1,rot:0});beep(160,.2,'square',.04,90)}
@@ -445,11 +459,16 @@ function updateFoes(dt){
  foes=foes.filter(f=>!f.dead);
  // robot-boss: ogr przy bramie
  if(stage===2&&!boss&&!bossDone&&pl.x>CASTLE+320&&st==='play'){
-  const mx=26+lvl*3;boss={t:'dragon',x:CASTLE+1500,y:300,hp:mx,mx,st:'enter',t0:0,vx:0,vy:0,face:-1,flash:0,cd:2,pose:'dr_fly'};
+  const a={t:'ogre',isBoss:1,x:CASTLE+1240,y:650,hp:12+lvl*2,mx:12+lvl*2,st:'walk',t0:0,vx:0,vy:0,face:-1,flash:0,cd:2.5},
+   b={t:'ogre2',isBoss:1,x:CASTLE+880,y:650,hp:10+lvl*2,mx:10+lvl*2,sp:1+(lvl-1)*.15,st:'walk',t0:0,cd:1,face:-1,flash:0};
+  for(const f of foes)fx.push({k:'smoke',x:f.x,y:f.y,t:0,s:.8});foes=[a,b];boss=a;showBanner('Dwa ogry!');beep(120,.8,'sawtooth',.06,60);
+ }
+ if(stage===3&&!boss&&!bossDone&&pl.x>CASTLE+320&&st==='play'){
+  const mx=26+lvl*3;boss={t:'dragon',isBoss:1,x:CASTLE+1500,y:300,hp:mx,mx,st:'enter',t0:0,vx:0,vy:0,face:-1,flash:0,cd:2,pose:'dr_fly'};
   for(const f of foes)fx.push({k:'smoke',x:f.x,y:f.y,t:0,s:.8});foes=[boss];showBanner('Smok!');beep(80,1,'sawtooth',.07,40);
  }
  if(stage===1&&!boss&&!bossDone&&pl.x>CASTLE+700&&st==='play'){
-  boss={t:'ogre',x:CASTLE+1240,y:640,hp:14+lvl*2,mx:14+lvl*2,st:'walk',t0:0,vx:0,vy:0,face:-1,flash:0,cd:2.5};foes.push(boss);
+  boss={t:'ogre',isBoss:1,x:CASTLE+1240,y:640,hp:14+lvl*2,mx:14+lvl*2,st:'walk',t0:0,vx:0,vy:0,face:-1,flash:0,cd:2.5};foes.push(boss);
   for(const f of foes)if(f!==boss&&f.x>CASTLE-200)fx.push({k:'smoke',x:f.x,y:f.y,t:0,s:.8});
   foes=[boss];
   showBanner('Ogr pilnuje bramy!');beep(120,.8,'sawtooth',.06,60);
@@ -484,7 +503,7 @@ function updateOgre(f,dt){
  if(f.st==='walk'){f.x+=f.face*80*sp*dt;f.cd-=dt;if(f.cd<=0){f.cd=2.2+Math.random()*1.5;const r=Math.random();if(r<.45){f.st='roar';f.t0=0;beep(90,.7,'sawtooth',.06,50)}else if(r<.8){f.st='jump';f.vy=-720;f.vx=f.face*230*sp;f.t0=0}else{fireball(f.x+f.face*60,f.y-170,pl.x,pl.y-50,330*sp)}}}
  else if(f.st==='roar'){if(f.t0>.6){f.st='charge';f.t0=0;f.vx=f.face*330*sp}}
  else if(f.st==='charge'){f.x+=f.vx*dt;if(f.t0>1.1){f.st='walk';f.t0=0}}
- else if(f.st==='jump'){f.vy+=GRAV*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.y>=640){f.y=640;f.st='walk';f.t0=0;fx.push({k:'smoke',x:f.x,y:640,t:0,s:1.3});beep(70,.3,'square',.06,40)}}
+ else if(f.st==='jump'){f.vy+=GRAV*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;const G=groundAt(f.x)??640;if(f.y>=G){f.y=G;f.st='walk';f.t0=0;fx.push({k:'smoke',x:f.x,y:G,t:0,s:1.3});beep(70,.3,'square',.06,40)}}
  f.x=Math.max(CASTLE+90,Math.min(CASTLE+1270,f.x));
 }
 
@@ -517,9 +536,11 @@ function hitFoe(f,d){
  f.hp-=d;sHit();
  if(f.t==='ice')return;
  if(f.t==='phantom'&&f.act&&lastShotVx&&Math.sign(lastShotVx)===-Math.sign(f.vx)){f.hp+=d;fx.push({k:'ex0',x:f.x+Math.sign(f.vx)*30,y:f.y,t:0,s:.35});beep(1800,.06,'square',.03,1200);return}
- if(f===boss){f.flash=.15;if(f.hp<=0){f.dead=true;boss=null;bossDone=true;const dr=f.t==='dragon';addScore(dr?8000:5000);
+ if(f.isBoss){f.flash=.15;if(f.hp<=0){f.dead=true;const left=foes.filter(e=>e.isBoss&&!e.dead);
+  if(left.length){boss=left[0];addScore(3000);fx.push({k:'ex',x:f.x,y:f.y-100,t:0,s:2});beep(200,.6,'sawtooth',.06,40);showBanner('Jeszcze jeden!',1.5);return}
+  boss=null;bossDone=true;const dr=f.t==='dragon';addScore(dr?8000:5000);
   for(let i=0;i<8;i++)setTimeout(()=>fx.push({k:'ex',x:f.x+(Math.random()-.5)*160,y:f.y-Math.random()*220,t:0,s:1.6}),i*150);
-  key={x:Math.max(CASTLE+120,Math.min(CASTLE+1220,f.x)),y:200,vy:0};showBanner((dr?'Smok':'Ogr')+' pokonany! Weź klucz');beep(200,1,'sawtooth',.06,40)}return}
+  key={x:Math.max(CASTLE+120,Math.min(CASTLE+1220,f.x)),y:200,vy:0};showBanner((dr?'Smok pokonany':stage===2?'Ogry pokonane':'Ogr pokonany')+'! Weź klucz');beep(200,1,'sawtooth',.06,40)}return}
  if(f.hp<=0)killFoe(f,{zombie:100,crow:100,ghost:200,plant:300,demon:1000,fireball:50,skel:200,bat:150,goblin:300,phantom:800,ogre2:1500,stone:50}[f.t]||100);
  else fx.push({k:'ex0',x:f.x,y:foeBox(f).y+20,t:0,s:.5});
 }
@@ -543,7 +564,7 @@ function updateItems(dt){
  if(key){key.vy+=900*dt;key.y=Math.min(600,key.y+key.vy*dt);if(!pl.dead&&over({x:key.x-30,y:key.y-60,w:60,h:70},hitbox())){key=null;stageClear()}}
 }
 function stageClear(){
- const bonus=Math.ceil(tLeft)*20;addScore(2000+bonus);st='clear';clearT=4;showBanner((stage===2?'Księżniczka jest dalej! +':'Etap ukończony! +')+(2000+bonus),4);
+ const bonus=Math.ceil(tLeft)*20;addScore(2000+bonus);st='clear';clearT=4;showBanner((stage===3?'Księżniczka jest dalej! +':'Etap ukończony! +')+(2000+bonus),4);
  [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>beep(f,.18,'square',.05),i*140));
 }
 
@@ -555,9 +576,9 @@ function update(dt){
  for(const c of chests)c.flash=Math.max(0,c.flash-dt);
  // tratwa
  if(stage===1){raft.sp=75*(1+(lvl-1)*.1);raft.x+=raft.dir*raft.sp*dt;if(raft.x>RIVER+748){raft.x=RIVER+748;raft.dir=-1}if(raft.x<RIVER+392){raft.x=RIVER+392;raft.dir=1}}
- if(st==='clear'){clearT-=dt;updateFoes(dt);if(clearT<=0){if(stage===1){setStage(2);buildLevel();cp=80;newPlayer(cp);cam=0;st='play';showBanner('Etap 2 – Opuszczona wioska')}else{setStage(1);lvl++;buildLevel();cp=80;newPlayer(cp);cam=0;st='play';showBanner('Runda '+lvl+' – trudniej!')}}camUpdate(dt);return}
+ if(st==='clear'){clearT-=dt;updateFoes(dt);if(clearT<=0){if(stage<3){const n=stage+1;setStage(n);buildLevel();cp=80;newPlayer(cp);cam=0;st='play';showBanner(n===2?'Etap 2 – Opuszczona wioska':'Etap 3 – Lodowa jaskinia')}else{setStage(1);lvl++;buildLevel();cp=80;newPlayer(cp);cam=0;st='play';showBanner('Runda '+lvl+' – trudniej!')}}camUpdate(dt);return}
  if(st==='dying'){pl.dead-=dt;updateFoes(dt);if(pl.dead<=0){lives--;if(lives<=0){gameOver();return}
-   if(boss){foes=foes.filter(f=>f!==boss);boss=null}
+   if(boss){foes=foes.filter(f=>!f.isBoss);boss=null}
    foes=foes.filter(f=>f.t!=='fireball'&&f.t!=='zombie'&&f.t!=='stone'&&f.t!=='skel');newPlayer(cp);st='play';showBanner('Gotowy!',1.2)}
   camUpdate(dt);return}
  if(st!=='play')return;
@@ -617,7 +638,7 @@ function drawFoe(f){
  if(f.t==='bat')spr(Math.floor(f.ph*9)%2?'bat1':'bat0',x,f.y,{ay:.5,flip:f.st==='wait'?pl.x>f.x:f.vx>0});
  if(f.t==='goblin')spr('goblin',x,f.y,{flip:f.face>0,rot:f.st==='leap'?-.2*f.face:0});
  if(f.t==='phantom')spr('phantom',x,f.y,{ay:.5,flip:f.vx>0,a:.9});
- if(f.t==='ogre2')spr(f.st==='throw'?'ogre2b':'ogre2a',x,f.y,{flip:f.face<0});
+ if(f.t==='ogre2')spr(f.st==='throw'?'ogre2b':'ogre2a',x,f.y,{flip:f.face<0,flash:f.flash>0});
  if(f.t==='stone')spr('stone',x,f.y,{ay:.5,rot:f.rot});
  if(f.t==='ice'){const sx=f.st==='shake'?Math.sin(time*60)*3:0;g.fillStyle='#d9f3ff';g.strokeStyle='#5aa9d6';g.lineWidth=2;g.beginPath();g.moveTo(x-11+sx,f.y);g.lineTo(x+11+sx,f.y);g.lineTo(x+sx,f.y+56);g.closePath();g.fill();g.stroke();g.fillStyle='#fff';g.fillRect(x-4+sx,f.y+4,3,26)}
  if(f.t==='dragon'){const ax=f.pose==='dr_breath'?.6:.5;spr(f.pose,x,f.y,{ay:f.pose==='dr_fly'?.5:1,ax:f.face>0?1-ax:ax,flip:f.face>0,flash:f.flash>0})}
@@ -664,8 +685,8 @@ function drawHud(){
  for(let i=0;i<Math.min(lives,6);i++)spr('helmet',W-40-i*38,44);
  g.textAlign='right';g.fillStyle='#ffd23f';g.font='11px "Press Start 2P",monospace';g.fillText('ETAP '+stage+' · RUNDA '+lvl,W-270,20);
  spr({lance:'lance',dagger:'dagger',torch:'torch'}[weapon],W-330,42,{s:weapon==='torch'?.55:.6,ay:.5});
- if(boss){g.fillStyle='rgba(5,5,15,.7)';g.fillRect(W/2-210,62,420,26);const mx=boss.mx||1;g.fillStyle='#c22';g.fillRect(W/2-205,67,410*Math.max(0,boss.hp)/mx,16);g.strokeStyle='#ffd23f';g.lineWidth=2;g.strokeRect(W/2-207,65,414,20);
-  g.fillStyle='#fff';g.font='11px "Press Start 2P",monospace';g.textAlign='center';g.fillText(boss.t==='dragon'?'SMOK':'OGR',W/2,81)}
+ if(boss){g.fillStyle='rgba(5,5,15,.7)';g.fillRect(W/2-210,62,420,26);const bs=foes.filter(f=>f.isBoss&&!f.dead),mx=(stage===2?(12+lvl*2)+(10+lvl*2):boss.mx)||1,hp=bs.reduce((a,f)=>a+Math.max(0,f.hp),0);g.fillStyle='#c22';g.fillRect(W/2-205,67,410*hp/mx,16);g.strokeStyle='#ffd23f';g.lineWidth=2;g.strokeRect(W/2-207,65,414,20);
+  g.fillStyle='#fff';g.font='11px "Press Start 2P",monospace';g.textAlign='center';g.fillText(boss.t==='dragon'?'SMOK':stage===2?'OGRY':'OGR',W/2,81)}
  if(bannerT>0){g.globalAlpha=Math.min(1,bannerT*2);g.fillStyle='rgba(5,5,15,.7)';g.fillRect(0,H*.36-40,W,72);
   g.fillStyle='#ffd23f';g.font='26px "Press Start 2P",monospace';g.textAlign='center';g.fillText(banner,W/2,H*.36+8);g.globalAlpha=1}
  if(st==='over'||st==='name')spr('gameover',W/2,H*.32,{ay:.5,s:.75});
